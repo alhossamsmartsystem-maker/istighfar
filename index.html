@@ -66,8 +66,8 @@ body{
 @keyframes bump{50%{transform:scale(1.12)}}
 .tap{
   appearance:none;border:0;cursor:pointer;font-family:inherit;
-  background:var(--accent);color:#fff;font-size:24px;font-weight:700;
-  padding:16px 56px;border-radius:999px;
+  background:var(--accent);color:#fff;font-family:"Amiri","Traditional Arabic",serif;font-size:clamp(19px,5.4vw,24px);font-weight:700;line-height:1.8;
+  width:min(90vw,440px);padding:14px 24px;border-radius:36px;
   box-shadow:0 8px 22px rgba(31,122,92,.35);
   transition:transform .1s, box-shadow .1s;touch-action:manipulation;
 }
@@ -78,13 +78,19 @@ body{
   font-family:inherit;font-size:14px;padding:6px 16px;border-radius:999px;cursor:pointer;
 }
 .reset.confirm{border-color:#c0504d;color:#c0504d}
-.credit{position:fixed;right:14px;bottom:calc(10px + env(safe-area-inset-bottom,0px));text-align:right;color:var(--muted);line-height:1.5;pointer-events:none;opacity:.9}
+.credit{width:100%;padding-right:6px;text-align:right;color:var(--muted);line-height:1.5;opacity:.9}
 .credit .ar{font-family:"Amiri","Traditional Arabic",serif;font-size:17px;font-weight:700;direction:rtl}
 .credit .en{font-size:12px;letter-spacing:.04em;direction:ltr;font-family:"Cairo","Segoe UI",Arial,sans-serif}
 .verse{max-width:520px;width:100%;margin:0;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--track);text-align:center;font-family:"Amiri","Traditional Arabic",serif;font-weight:700;font-size:clamp(21px,5.6vw,28px);line-height:2.1;color:var(--text)}
 .verse small{display:block;margin-top:6px;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;font-weight:500;font-size:13px;line-height:1.6;color:var(--muted)}
 .verse .gold{color:var(--accent-2)}
-body{padding-bottom:84px}
+body{padding-bottom:20px}
+.celebrate{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.celebrate canvas{position:absolute;inset:0;width:100%;height:100%}
+.thanks{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);opacity:0;padding:18px 30px;border-radius:26px;background:rgba(15,28,24,.9);border:2px solid #e3c36a;color:#e3c36a;font-family:"Amiri","Traditional Arabic",serif;font-weight:700;font-size:clamp(32px,9.5vw,50px);line-height:1.5;text-align:center;white-space:nowrap;box-shadow:0 0 40px rgba(227,195,106,.55)}
+.thanks small{display:block;margin-top:2px;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;font-weight:500;font-size:15px;color:#e9f2ed}
+.thanks.show{animation:thanks 3.2s ease forwards}
+@keyframes thanks{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}22%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
 @media (prefers-reduced-motion:reduce){.phrase.pulse,.count.bump{animation:none}}
 </style>
 </head>
@@ -98,7 +104,7 @@ body{padding-bottom:84px}
   </svg>
   <div class="count" id="count" aria-live="polite">0</div>
 </div>
-<button class="tap" id="tap" type="button">استغفر</button>
+<button class="tap" id="tap" type="button">اسْتَغْفِرُوا رَبَّكُمْ إِنَّهُ كَانَ غَفَّارًا</button>
 <div class="foot">
   <span id="rounds"></span>
   <button class="reset" id="reset" type="button">تصفير العداد</button>
@@ -109,6 +115,7 @@ body{padding-bottom:84px}
 وَيُمْدِدْكُمْ بِأَمْوَالٍ وَبَنِينَ<br>
 وَيَجْعَلْ لَكُمْ جَنَّاتٍ<br>
 وَيَجْعَلْ لَكُمْ أَنْهَارًا <span class="gold">﴾</span><small>سورة نوح، الآيات ١٠ – ١٢</small></p>
+<div class="celebrate" id="celebrate" aria-hidden="true"><canvas id="confetti"></canvas><div class="thanks" id="thanks">جزاك الله خيراً<small id="thanksSub"></small></div></div>
 <div class="credit"><div class="ar">الحسام محمد</div><div class="en">Al-Hossam Mohamed</div></div>
 <script>
 (function(){
@@ -138,10 +145,46 @@ body{padding-bottom:84px}
   function save(){try{localStorage.setItem(KEY,String(count));}catch(e){}}
   function flash(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);}
 
+  var canvas=document.getElementById("confetti"), ctx=canvas.getContext("2d");
+  var thanks=document.getElementById("thanks"), thanksSub=document.getElementById("thanksSub");
+  var parts=[], raf=null;
+  function sizeCanvas(){var d=window.devicePixelRatio||1;canvas.width=innerWidth*d;canvas.height=innerHeight*d;ctx.setTransform(d,0,0,d,0,0);}
+  function celebrate(n){
+    thanksSub.textContent="أتممت "+n.toLocaleString("en-US")+" استغفار";
+    thanks.classList.remove("show");void thanks.offsetWidth;thanks.classList.add("show");
+    if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    sizeCanvas();
+    var colors=["#e3c36a","#3fbf93","#ffffff","#f4a6c0","#7fd6b5","#c8a24a"],W=innerWidth,H=innerHeight,i,left;
+    for(i=0;i<130;i++){
+      left=i%2===0;
+      parts.push({x:left?0:W,y:H*0.6,vx:(left?1:-1)*(4+Math.random()*9),vy:-(9+Math.random()*12),g:.28,r:3+Math.random()*5,c:colors[i%colors.length],rot:Math.random()*6,vr:(Math.random()-.5)*.4,shape:i%3,life:0,max:130+Math.random()*60});
+    }
+    for(i=0;i<90;i++){
+      parts.push({x:Math.random()*W,y:-10-Math.random()*H*.4,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,g:.03,r:3+Math.random()*4,c:colors[i%colors.length],rot:Math.random()*6,vr:(Math.random()-.5)*.3,shape:i%3,life:0,max:170+Math.random()*60});
+    }
+    if(!raf)raf=requestAnimationFrame(tick);
+  }
+  function tick(){
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    parts=parts.filter(function(p){return p.life<p.max&&p.y<innerHeight+30;});
+    parts.forEach(function(p){
+      p.life++;p.vx*=.99;p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+      ctx.globalAlpha=Math.max(0,Math.min(1,(p.max-p.life)/30));ctx.fillStyle=p.c;
+      if(p.shape===0)ctx.fillRect(-p.r,-p.r/2,p.r*2,p.r);
+      else if(p.shape===1){ctx.beginPath();ctx.arc(0,0,p.r*.7,0,6.283);ctx.fill();}
+      else ctx.fillRect(-p.r/2,-p.r,p.r,p.r*2);
+      ctx.restore();
+    });
+    if(parts.length){raf=requestAnimationFrame(tick);}
+    else{raf=null;ctx.clearRect(0,0,innerWidth,innerHeight);}
+  }
+
   document.getElementById("tap").addEventListener("click",function(){
     count++; render(); save();
     flash(phrase,"pulse"); flash(countEl,"bump");
-    try{if(navigator.vibrate)navigator.vibrate(count%100===0?[40,40,40]:15);}catch(e){}
+    try{if(navigator.vibrate)navigator.vibrate(count%100===0?[60,60,60,60,160]:15);}catch(e){}
+    if(count%100===0)celebrate(count);
   });
 
   resetBtn.addEventListener("click",function(){
